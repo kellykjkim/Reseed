@@ -135,6 +135,8 @@ const state = {
   tasks: {},
   memos: {},
   editingMemo: null,
+  pendingTask: null,
+  pendingMemo: null,
   filterCat: "전체",
   filterOwner: "전체"
 };
@@ -510,6 +512,17 @@ function renderBoard() {
       ? list.map((t) => {
           const opts = TASK_COLS.map((c) => `<option value="${c}"${c === col ? " selected" : ""}>${c}</option>`).join("");
           const cat = t.category || "공통";
+          const confirming = state.pendingTask === t.id;
+          const ops = confirming
+            ? `<div class="task-ops confirm">
+                 <span class="confirm-q">정말 지울까요?</span>
+                 <button type="button" class="btn btn-sm btn-danger" data-confirm-task="${esc(t.id)}">삭제</button>
+                 <button type="button" class="btn btn-sm btn-ghost" data-cancel-task="${esc(t.id)}">취소</button>
+               </div>`
+            : `<div class="task-ops">
+                 <select data-status-task="${esc(t.id)}" aria-label="상태 변경">${opts}</select>
+                 <button type="button" class="btn btn-sm btn-danger" data-del-task="${esc(t.id)}">삭제</button>
+               </div>`;
           return `
             <div class="task${col === "완료" ? " is-done" : ""}" data-task="${esc(t.id)}">
               <div class="task-title">${esc(t.title || "(제목 없음)")}</div>
@@ -519,10 +532,7 @@ function renderBoard() {
                 <span class="tag owner">${esc(t.owner || "공통")}</span>
                 ${t.due ? `<span class="tag due">📅 ${esc(t.due)}</span>` : ""}
               </div>
-              <div class="task-ops">
-                <select data-status-task="${esc(t.id)}" aria-label="상태 변경">${opts}</select>
-                <button type="button" class="btn btn-sm btn-danger" data-del-task="${esc(t.id)}">삭제</button>
-              </div>
+              ${ops}
             </div>`;
         }).join("")
       : `<div class="col-empty">비어 있음</div>`;
@@ -600,7 +610,7 @@ function renderMemos() {
             <span>${esc(m.author || "—")}</span><span>${esc(fmtTime(m.ts))}</span>
             <span class="memo-ops">
               <button type="button" class="btn btn-sm btn-primary" data-save-memo="${esc(m.id)}">저장</button>
-              <button type="button" class="btn btn-sm btn-ghost" data-cancel-memo="${esc(m.id)}">취소</button>
+              <button type="button" class="btn btn-sm btn-ghost" data-cancel-edit="${esc(m.id)}">취소</button>
             </span>
           </div>
         </div>`;
@@ -615,7 +625,10 @@ function renderMemos() {
           ${m.updatedAt ? `<span>수정 ${esc(fmtTime(m.updatedAt))}</span>` : ""}
           <span class="memo-ops">
             <button type="button" class="btn btn-sm btn-ghost" data-edit-open="${esc(m.id)}">수정</button>
-            <button type="button" class="btn btn-sm btn-danger" data-del-memo="${esc(m.id)}">삭제</button>
+            ${state.pendingMemo === m.id
+              ? `<button type="button" class="btn btn-sm btn-danger" data-confirm-memo="${esc(m.id)}">삭제</button>
+                 <button type="button" class="btn btn-sm btn-ghost" data-cancel-del-memo="${esc(m.id)}">취소</button>`
+              : `<button type="button" class="btn btn-sm btn-danger" data-del-memo="${esc(m.id)}">삭제</button>`}
           </span>
         </div>
       </div>`;
@@ -680,22 +693,6 @@ async function moveMeTo(roomId) {
     console.warn(err && err.message);
   }
 }
-
-function armDelete(btn, run) {
-  if (btn.dataset.armed === "1") {
-    btn.dataset.armed = "0";
-    run();
-    return;
-  }
-  btn.dataset.armed = "1";
-  btn.textContent = "한 번 더!";
-  setTimeout(() => {
-    if (!btn.isConnected) return;
-    btn.dataset.armed = "0";
-    btn.textContent = "삭제";
-  }, 3000);
-}
-
 /* ---------------------------------------------------------------- events */
 document.addEventListener("click", (e) => {
   const tab = e.target.closest(".tab");
@@ -738,19 +735,25 @@ document.addEventListener("click", (e) => {
   }
 
   const delTask = e.target.closest("[data-del-task]");
-  if (delTask) {
-    armDelete(delTask, () => {
-      remove(ref(db, `tasks/${delTask.dataset.delTask}`))
-        .then(() => toast("할 일을 지웠습니다"))
-        .catch(() => toast("삭제 실패"));
-    });
+  if (delTask) { state.pendingTask = delTask.dataset.delTask; renderBoard(); return; }
+
+  const confirmTask = e.target.closest("[data-confirm-task]");
+  if (confirmTask) {
+    const id = confirmTask.dataset.confirmTask;
+    state.pendingTask = null;
+    remove(ref(db, `tasks/${id}`))
+      .then(() => { toast("할 일을 지웠습니다"); renderBoard(); })
+      .catch(() => { toast("삭제 실패"); renderBoard(); });
     return;
   }
+
+  const cancelTask = e.target.closest("[data-cancel-task]");
+  if (cancelTask) { state.pendingTask = null; renderBoard(); return; }
 
   const editOpen = e.target.closest("[data-edit-open]");
   if (editOpen) { state.editingMemo = editOpen.dataset.editOpen; renderMemos(); return; }
 
-  const cancelMemo = e.target.closest("[data-cancel-memo]");
+  const cancelMemo = e.target.closest("[data-cancel-edit]");
   if (cancelMemo) { state.editingMemo = null; renderMemos(); return; }
 
   const saveMemo = e.target.closest("[data-save-memo]");
@@ -766,13 +769,20 @@ document.addEventListener("click", (e) => {
   }
 
   const delMemo = e.target.closest("[data-del-memo]");
-  if (delMemo) {
-    armDelete(delMemo, () => {
-      remove(ref(db, `memos/${delMemo.dataset.delMemo}`))
-        .then(() => toast("메모를 지웠습니다"))
-        .catch(() => toast("삭제 실패"));
-    });
+  if (delMemo) { state.pendingMemo = delMemo.dataset.delMemo; renderMemos(); return; }
+
+  const confirmMemo = e.target.closest("[data-confirm-memo]");
+  if (confirmMemo) {
+    const id = confirmMemo.dataset.confirmMemo;
+    state.pendingMemo = null;
+    remove(ref(db, `memos/${id}`))
+      .then(() => { toast("메모를 지웠습니다"); renderMemos(); })
+      .catch(() => { toast("삭제 실패"); renderMemos(); });
+    return;
   }
+
+  const cancelDelMemo = e.target.closest("[data-cancel-del-memo]");
+  if (cancelDelMemo) { state.pendingMemo = null; renderMemos(); return; }
 });
 
 document.addEventListener("change", (e) => {

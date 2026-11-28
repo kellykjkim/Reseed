@@ -475,7 +475,8 @@ body{
 }
 .tag.owner{ background: #fdf0e6; color: #a4633c; }
 .tag.due{ background: #f4eee2; color: #8a7457; }
-.task-ops{ display: flex; gap: 5px; margin-top: 7px; flex-wrap: wrap; }
+.task-ops{ display: flex; gap: 5px; margin-top: 7px; flex-wrap: wrap; align-items: center; }
+.confirm-q{ font-size: .72rem; font-weight: 800; color: #b4573b; }
 .task-ops select{
   font: inherit;
   font-size: .74rem;
