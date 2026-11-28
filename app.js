@@ -186,7 +186,11 @@ function parseDue(text) {
 
 function taskDueAt(t) {
   if (t && t.dueAt) {
-    const v = new Date(t.dueAt).getTime();
+    const raw = String(t.dueAt);
+    /* 날짜만 있는 값은 UTC로 해석되며 +9시간 밀리지 않게 로컬 자정으로 읽는다 */
+    const v = /^\d{4}-\d{2}-\d{2}$/.test(raw)
+      ? new Date(raw + "T00:00:00").getTime()
+      : new Date(raw).getTime();
     if (!Number.isNaN(v)) return v;
   }
   return parseDue(t && t.due);
