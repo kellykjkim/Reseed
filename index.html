@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>👑 리시드 합동 비서실</title>
+<meta name="description" content="켈리 · 성호 · 두 피클의 실시간 합동 비서실 — 오피스 맵, 회의실, 작업실, 비서현황, 메모">
+<meta name="theme-color" content="#f6efe2">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f6efe2'/%3E%3Ctext x='32' y='45' font-size='36' text-anchor='middle'%3E%F0%9F%91%91%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <h1><span class="crown" aria-hidden="true">👑</span> 리시드 합동 비서실</h1>
+      <p class="sub">켈리 · 성호 · 두 피클 전용</p>
+    </div>
+
+    <div class="livebox">
+      <span id="connBadge" class="badge conn is-off">⚪ 연결 중…</span>
+      <span id="onlineBadge" class="badge people">👥 0명 활동</span>
+    </div>
+
+    <div class="who">
+      <span class="who-label">내 프로필</span>
+      <div id="profileChips" class="chips"></div>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="비서실 메뉴">
+    <button class="tab is-active" role="tab" data-tab="map"     aria-selected="true">🗺️ 오피스 맵</button>
+    <button class="tab" role="tab" data-tab="meeting" aria-selected="false">💬 회의실</button>
+    <button class="tab" role="tab" data-tab="tasks"   aria-selected="false">📋 작업실</button>
+    <button class="tab" role="tab" data-tab="members" aria-selected="false">📊 비서현황</button>
+    <button class="tab" role="tab" data-tab="memos"   aria-selected="false">📝 메모</button>
+  </nav>
+
+  <main class="stage">
+
+    <!-- 1. 오피스 맵 -->
+    <section class="panel is-active" id="panel-map" role="tabpanel" aria-label="오피스 맵">
+      <div class="map-layout">
+        <div class="map-frame">
+          <img id="mapImg" src="assets/reseed-office-map.png" alt="리시드 합동 비서실 오피스 맵 일러스트">
+          <div id="roomLayer" class="room-layer"></div>
+        </div>
+        <aside class="map-side">
+          <h2 class="side-title">지금, 이 방에</h2>
+          <ul id="roomSummary" class="room-summary"></ul>
+          <p class="hint">방 배지를 누르면 내 위치가 그 방으로 옮겨집니다.</p>
+          <p class="hint">내 위치: <strong id="whereAmI">—</strong></p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 2. 회의실 (실시간 채팅) -->
+    <section class="panel" id="panel-meeting" role="tabpanel" aria-label="회의실">
+      <div class="card chat-card">
+        <div class="card-head">
+          <h2>💬 회의실</h2>
+          <span class="card-sub">대화는 Firebase Realtime Database에 바로 저장됩니다</span>
+        </div>
+        <div id="chatLog" class="chat-log" aria-live="polite"></div>
+        <form id="chatForm" class="chat-form" autocomplete="off">
+          <span id="chatWho" class="chip chip-me">로그인 전</span>
+          <input id="chatInput" type="text" maxlength="500" placeholder="한 마디 남기고 Enter" aria-label="메시지">
+          <button type="submit" class="btn btn-primary">보내기</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 3. 작업실 (실시간 할 일 보드) -->
+    <section class="panel" id="panel-tasks" role="tabpanel" aria-label="작업실">
+      <div class="card">
+        <div class="card-head">
+          <h2>📋 작업실</h2>
+          <span class="card-sub">공동 할 일 — 누가 바꿔도 모두의 화면에 바로 반영</span>
+        </div>
+        <form id="taskForm" class="rowform" autocomplete="off">
+          <input id="taskTitle" type="text" maxlength="100" required placeholder="할 일 제목" aria-label="할 일 제목">
+          <select id="taskOwner" aria-label="담당자">
+            <option>공통</option><option>켈리</option><option>성호</option><option>아이니</option><option>성호 피클</option>
+          </select>
+          <select id="taskStatus" aria-label="상태">
+            <option value="대기">대기</option><option value="진행중">진행중</option><option value="완료">완료</option>
+          </select>
+          <input id="taskDue" type="text" maxlength="20" placeholder="마감 (예: 12/2)" aria-label="마감">
+          <button type="submit" class="btn btn-primary">추가</button>
+        </form>
+        <div id="board" class="board"></div>
+      </div>
+    </section>
+
+    <!-- 4. 비서현황 -->
+    <section class="panel" id="panel-members" role="tabpanel" aria-label="비서현황">
+      <div class="card">
+        <div class="card-head">
+          <h2>📊 비서현황</h2>
+          <span class="card-sub">방·상태·한 줄 메시지를 바꾸면 모두에게 공유됩니다</span>
+        </div>
+        <div id="memberCards" class="members"></div>
+      </div>
+    </section>
+
+    <!-- 5. 메모 -->
+    <section class="panel" id="panel-memos" role="tabpanel" aria-label="메모">
+      <div class="card">
+        <div class="card-head">
+          <h2>📝 메모</h2>
+          <span class="card-sub">안건·회의록 공동 메모</span>
+        </div>
+        <form id="memoForm" class="memoform" autocomplete="off">
+          <input id="memoTitle" type="text" maxlength="80" placeholder="안건 제목 (선택)" aria-label="안건 제목">
+          <textarea id="memoBody" rows="3" maxlength="2000" required placeholder="회의록·안건을 적어 두세요" aria-label="메모 내용"></textarea>
+          <div class="memoform-foot">
+            <span class="muted" id="memoWho">작성자: —</span>
+            <button type="submit" class="btn btn-primary">메모 저장</button>
+          </div>
+        </form>
+        <div id="memoList" class="memolist"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="foot">
+    <span>Firebase Realtime Database 실시간 동기화</span>
+    <span id="footProject" class="muted">reseed-joint-office</span>
+  </footer>
+</div>
+
+<!-- 입장 모달 -->
+<div id="joinModal" class="modal" hidden>
+  <div class="modal-card">
+    <h2>누구로 입장할까요?</h2>
+    <p class="muted">고른 프로필로 방·상태·메시지가 기록됩니다. 나중에 상단에서 바꿀 수 있어요.</p>
+    <div id="joinChoices" class="join-choices"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
