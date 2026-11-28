@@ -22,14 +22,16 @@ const db  = getDatabase(app);
 const MEMBERS = {
   kelli:            { name: "켈리",      emoji: "👑", role: "사람 · 오넨" },
   seongho:          { name: "성호",      emoji: "🐶", role: "사람" },
+  taeyoung:         { name: "태영",      emoji: "🦊", role: "사람 · 리시드" },
   aini:             { name: "아이니",    emoji: "🐰", role: "켈리님 피클" },
-  "seongho-pickle": { name: "성호 피클", emoji: "🐤", role: "성호님 피클" }
+  "seongho-pickle": { name: "성호 피클", emoji: "🐤", role: "성호님 피클" },
+  taeyoung_pickle:  { name: "태영 피클", emoji: "🤖", role: "태영님 피클" }
 };
-const MEMBER_KEYS = ["kelli", "seongho", "aini", "seongho-pickle"];
+const MEMBER_KEYS = ["kelli", "seongho", "taeyoung", "aini", "seongho-pickle", "taeyoung_pickle"];
 
 const STATUSES   = ["대기중", "작업중", "회의중", "휴식"];
 const ST_ICON    = { 대기중: "⏳", 작업중: "🛠️", 회의중: "🗣️", 휴식: "☕" };
-const OWNERS     = ["공통", "켈리", "성호", "아이니", "성호 피클"];
+const OWNERS     = ["공통", "켈리", "성호", "태영", "아이니", "성호 피클", "태영 피클"];
 const CATEGORIES = ["공통", "마케팅", "정부지원사업", "성호님 일정"];
 const CAT_ICON   = { 공통: "🗂️", 마케팅: "📣", "정부지원사업": "🏛️", "성호님 일정": "🐶" };
 const CAT_CLASS  = { 공통: "common", 마케팅: "mkt", "정부지원사업": "gov", "성호님 일정": "sh" };
@@ -43,11 +45,14 @@ const SEED_ROOMS = {
   lounge:  { name: "라운지",   emoji: "☕", x: 75, y: 68, note: "휴식 · 잡담" }
 };
 
+/* 신규 멤버(태영·태영 피클)는 키가 없을 때만 추가되고, 기존 4명 값은 덮어쓰지 않는다 */
 const SEED_MEMBERS = {
   kelli:            { name: "켈리",      emoji: "👑", role: "사람 · 오넨", room: "meeting", status: "작업중", memo: "12월 런칭 준비 중" },
   seongho:          { name: "성호",      emoji: "🐶", role: "사람",        room: "work",    status: "작업중", memo: "12/2 리시드 미팅 준비" },
+  taeyoung:         { name: "태영",      emoji: "🦊", role: "사람 · 리시드", room: "lounge",  status: "대기중", memo: "합동 비서실 입장 대기" },
   aini:             { name: "아이니",    emoji: "🐰", role: "켈리님 피클", room: "meeting", status: "작업중", memo: "마케팅 일정·지원사업 모니터링" },
-  "seongho-pickle": { name: "성호 피클", emoji: "🐤", role: "성호님 피클", room: "work",    status: "대기중", memo: "성호님 일정 대기" }
+  "seongho-pickle": { name: "성호 피클", emoji: "🐤", role: "성호님 피클", room: "work",    status: "대기중", memo: "성호님 일정 대기" },
+  taeyoung_pickle:  { name: "태영 피클", emoji: "🤖", role: "태영님 피클", room: "work",    status: "대기중", memo: "태영님 일정 대기" }
 };
 
 /* 12월 마케팅 · 정부지원사업 · 성호님 일정 — 캘린더 확정치 기준 */

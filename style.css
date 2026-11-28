@@ -302,6 +302,9 @@ body{
   display: flex;
   gap: 3px;
   align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: min(320px, 46vw);
   font-size: .72rem;
   color: var(--ink-soft);
   font-weight: 700;
@@ -314,6 +317,7 @@ body{
   border-radius: 999px;
   background: var(--sage-mist);
   color: #4d7244;
+  white-space: nowrap;
 }
 .room-badge.is-mine{
   border-color: var(--sage-deep);
@@ -543,7 +547,7 @@ body{
 /* ---------- members ---------- */
 .members{
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
   gap: 14px;
 }
 .member-card{
