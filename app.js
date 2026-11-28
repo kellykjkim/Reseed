@@ -222,18 +222,30 @@ async function ensureSeeds() {
       get(ref(db, "memos"))
     ]);
 
-    /* 멤버·방은 한 명씩 보강 — 접속 흔적(online 등) 때문에 노드가 일부만 있어도 채운다 */
+    /* 멤버·방은 필드 단위로 보강 — 접속 흔적(online 등) 때문에 노드가 일부만 있어도 채운다 */
     const mVal = m.val() || {};
-    const missingMembers = {};
-    Object.keys(SEED_MEMBERS).forEach((k) => { if (!mVal[k]) missingMembers[k] = SEED_MEMBERS[k]; });
+    const memberPatch = {};
+    Object.keys(SEED_MEMBERS).forEach((k) => {
+      const cur = mVal[k];
+      if (!cur) { memberPatch[k] = SEED_MEMBERS[k]; return; }
+      const add = {};
+      Object.entries(SEED_MEMBERS[k]).forEach(([f, v]) => { if (cur[f] === undefined) add[f] = v; });
+      if (Object.keys(add).length) memberPatch[k] = add;
+    });
     if (!m.exists()) await set(ref(db, "members"), SEED_MEMBERS);
-    else if (Object.keys(missingMembers).length) await update(ref(db, "members"), missingMembers);
+    else if (Object.keys(memberPatch).length) await update(ref(db, "members"), memberPatch);
 
     const rVal = r.val() || {};
-    const missingRooms = {};
-    Object.keys(SEED_ROOMS).forEach((k) => { if (!rVal[k]) missingRooms[k] = SEED_ROOMS[k]; });
+    const roomPatch = {};
+    Object.keys(SEED_ROOMS).forEach((k) => {
+      const cur = rVal[k];
+      if (!cur) { roomPatch[k] = SEED_ROOMS[k]; return; }
+      const add = {};
+      Object.entries(SEED_ROOMS[k]).forEach(([f, v]) => { if (cur[f] === undefined) add[f] = v; });
+      if (Object.keys(add).length) roomPatch[k] = add;
+    });
     if (!r.exists()) await set(ref(db, "rooms"), SEED_ROOMS);
-    else if (Object.keys(missingRooms).length) await update(ref(db, "rooms"), missingRooms);
+    else if (Object.keys(roomPatch).length) await update(ref(db, "rooms"), roomPatch);
 
     if (!t.exists()) await update(ref(db, "tasks"), seedTasks());
     if (!n.exists()) await update(ref(db, "memos"), seedMemos());
