@@ -7,7 +7,7 @@
 <meta name="description" content="켈리 · 성호 · 태영 · 세 피클의 실시간 합동 비서실 — 오피스 맵, 회의실, 작업실, 비서현황, 메모">
 <meta name="theme-color" content="#f6efe2">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f6efe2'/%3E%3Ctext x='32' y='45' font-size='36' text-anchor='middle'%3E%F0%9F%91%91%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=20261128b">
+<link rel="stylesheet" href="style.css?v=20261129a">
 <script>
   /* 화면 오류 진단용 — 브라우저 콘솔 대신 앱 자체가 오류를 모아 둡니다 */
   window.__reseedErrors = [];
@@ -20,7 +20,23 @@
 </script>
 </head>
 <body>
-<div class="app">
+
+<!-- 🔒 팀 비밀번호 잠금 화면 — 인증 전에는 어떤 데이터도 불러오지 않습니다 -->
+<div id="authGate" class="gate" hidden>
+  <div class="gate-card">
+    <div class="gate-emoji" aria-hidden="true">👑</div>
+    <h2>리시드 합동 비서실</h2>
+    <p class="gate-sub">켈리 · 성호 · 태영 · 세 피클 전용<br>팀 비밀번호를 입력해 주세요</p>
+    <form id="gateForm" autocomplete="off">
+      <input id="gatePassword" type="password" maxlength="128" placeholder="비밀번호" aria-label="팀 비밀번호" required>
+      <button type="submit" id="gateSubmit" class="btn btn-primary">입장</button>
+    </form>
+    <p id="gateMsg" class="gate-msg" role="status" aria-live="polite"></p>
+    <p class="gate-foot">비밀번호를 잊었다면 켈리님께 문의해 주세요.</p>
+  </div>
+</div>
+
+<div class="app" id="appRoot" hidden>
 
   <header class="topbar">
     <div class="brand">
@@ -36,6 +52,7 @@
     <div class="who">
       <span class="who-label">내 프로필</span>
       <div id="profileChips" class="chips"></div>
+      <button type="button" id="signOutBtn" class="btn btn-sm btn-ghost who-out" title="팀 비밀번호 잠금">🔒 잠금</button>
     </div>
   </header>
 
@@ -162,6 +179,6 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script type="module" src="app.js?v=20261128b"></script>
+<script type="module" src="app.js?v=20261129a"></script>
 </body>
 </html>

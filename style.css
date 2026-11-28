@@ -722,6 +722,52 @@ body{
 }
 .toast.is-on{ opacity: 1; transform: translate(-50%, 0); }
 
+/* ---------- 🔒 잠금 화면 ---------- */
+.gate{
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: 22px;
+  background:
+    radial-gradient(900px 600px at 20% -10%, #fffaf1 0%, rgba(255,250,241,0) 60%),
+    linear-gradient(180deg, var(--cream) 0%, var(--cream-2) 100%);
+}
+.gate[hidden]{ display: none; }
+.gate-card{
+  width: min(380px, 100%);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: 0 24px 60px rgba(64,51,42,.16);
+  padding: 28px 24px 22px;
+  text-align: center;
+}
+.gate-emoji{ font-size: 2.1rem; line-height: 1; margin-bottom: 10px; }
+.gate-card h2{ margin: 0 0 8px; font-size: 1.18rem; color: var(--wood-deep); letter-spacing: -.01em; }
+.gate-sub{ margin: 0 0 18px; font-size: .82rem; color: var(--ink-soft); line-height: 1.6; }
+.gate-card form{ display: grid; gap: 10px; }
+.gate-card input{
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: #fffdf8;
+  font: inherit;
+  font-size: .95rem;
+  color: var(--ink);
+  text-align: center;
+  letter-spacing: .04em;
+}
+.gate-card input:focus{ outline: 2px solid var(--sage); outline-offset: 1px; }
+.gate-card button[type="submit"]{ width: 100%; padding: 12px 14px; font-size: .95rem; }
+.gate-card button[type="submit"]:disabled{ opacity: .6; cursor: default; }
+.gate-msg{ margin: 12px 0 0; min-height: 1.2em; font-size: .8rem; font-weight: 700; color: var(--sage-deep); }
+.gate-msg.is-error{ color: #b4543c; }
+.gate-foot{ margin: 14px 0 0; font-size: .72rem; color: var(--muted); }
+.who-out{ margin-left: auto; }
+
 /* ---------- responsive ---------- */
 @media (max-width: 900px){
   .map-layout{ grid-template-columns: 1fr; }

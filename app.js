@@ -3,6 +3,9 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebas
 import {
   getDatabase, ref, onValue, push, set, update, remove, onDisconnect, get, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
+import {
+  getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, setPersistence, browserLocalPersistence
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 
 /* ---------------------------------------------------------------- config */
 const firebaseConfig = {
@@ -17,6 +20,10 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const db  = getDatabase(app);
+const auth = getAuth(app);
+
+/* 공용 팀 계정 — 비밀번호는 코드에 넣지 않고 화면에서만 입력받는다 */
+const TEAM_EMAIL = "office@reseed.kr";
 
 /* ---------------------------------------------------------------- members */
 const MEMBERS = {
@@ -924,4 +931,96 @@ function boot() {
   });
 }
 
-boot();
+/* ---------------------------------------------------------------- auth gate */
+/* 팀 비밀번호(이메일/비밀번호 공급자) — 로그인 전에는 DB를 구독하지 않는다 */
+const GATE_ERRORS = {
+  "auth/invalid-credential": "비밀번호가 맞지 않습니다.",
+  "auth/invalid-login-credentials": "비밀번호가 맞지 않습니다.",
+  "auth/wrong-password": "비밀번호가 맞지 않습니다.",
+  "auth/user-not-found": "팀 계정을 찾을 수 없습니다. 켈리님께 문의해 주세요.",
+  "auth/too-many-requests": "시도가 너무 많습니다. 잠시 뒤 다시 시도해 주세요.",
+  "auth/network-request-failed": "네트워크 오류입니다. 연결을 확인해 주세요.",
+  "auth/operation-not-allowed": "이 로그인 방식이 꺼져 있습니다. 관리자에게 문의해 주세요.",
+  "auth/invalid-api-key": "앱 설정(API 키)에 문제가 있습니다.",
+  "auth/unauthorized-domain": "이 주소에서는 로그인할 수 없습니다."
+};
+
+function setGateMsg(text, kind) {
+  const p = $("gateMsg");
+  if (!p) return;
+  p.textContent = text || "";
+  p.classList.toggle("is-error", kind === "error");
+}
+
+function openGate() {
+  const gate = $("authGate");
+  const root = $("appRoot");
+  if (root) root.hidden = true;
+  if (gate) gate.hidden = false;
+  const pw = $("gatePassword");
+  if (pw) { pw.value = ""; pw.focus({ preventScroll: true }); }
+}
+
+function closeGate() {
+  const gate = $("authGate");
+  if (gate) gate.hidden = true;
+  const pw = $("gatePassword");
+  if (pw) pw.value = "";
+  setGateMsg("");
+}
+
+let appStarted = false;
+
+function startApp() {
+  if (appStarted) return;
+  appStarted = true;
+  const root = $("appRoot");
+  if (root) root.hidden = false;
+  boot();
+}
+
+async function handleLogin(e) {
+  e.preventDefault();
+  const pwEl = $("gatePassword");
+  const btn = $("gateSubmit");
+  const pw = pwEl ? pwEl.value : "";
+  if (!pw) return;
+  if (btn) { btn.disabled = true; btn.textContent = "확인 중…"; }
+  setGateMsg("");
+  try {
+    await setPersistence(auth, browserLocalPersistence);
+    await signInWithEmailAndPassword(auth, TEAM_EMAIL, pw);
+    if (pwEl) pwEl.value = "";
+  } catch (err) {
+    const code = (err && err.code) || "";
+    setGateMsg(GATE_ERRORS[code] || "입장하지 못했습니다. 다시 시도해 주세요.", "error");
+    console.warn("로그인 실패:", code, err && err.message);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "입장"; }
+  }
+}
+
+(function initGate() {
+  const form = $("gateForm");
+  if (form) form.addEventListener("submit", handleLogin);
+
+  const out = $("signOutBtn");
+  if (out) out.addEventListener("click", () => {
+    if (!confirm("잠금 화면으로 돌아갈까요? 다시 이용하려면 비밀번호를 입력해야 합니다.")) return;
+    signOut(auth).finally(() => location.reload());
+  });
+
+  openGate();
+
+  onAuthStateChanged(auth, (user) => {
+    if (user) {
+      closeGate();
+      startApp();
+    } else if (appStarted) {
+      /* 잠금(로그아웃) 후에는 화면에 남은 데이터를 지우기 위해 새로 고침 */
+      location.reload();
+    } else {
+      openGate();
+    }
+  });
+})();

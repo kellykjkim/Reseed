@@ -35,28 +35,29 @@
 - 프로젝트: `reseed-joint-office` (Spark · 무료)
 - Realtime Database: `https://reseed-joint-office-default-rtdb.asia-southeast1.firebasedatabase.app` (asia-southeast1 · Singapore)
 - 웹앱 이름: `reseed-office-web`
+- Authentication: 이메일/비밀번호 공급자 사용 · 공용 팀 계정 1개(`office@reseed.kr`)
 - 보안 규칙 (Rules 탭에 게시된 내용):
 
 ```json
 {
   "rules": {
-    ".read": true,
-    ".write": true
+    ".read": "auth != null",
+    ".write": "auth != null"
   }
 }
 ```
 
-> ⚠️ 규칙이 열려 있어 URL과 설정을 아는 사람은 누구나 읽고 쓸 수 있습니다.
-> 여섯 명만 쓰는 내부 페이지 전제이며, 외부에 공개할 일이 생기면 Firebase Auth(익명/구글 로그인)와
-> `auth != null` 규칙으로 잠그는 것을 권합니다. 30일 후 자동 만료되는 테스트 모드가 아니므로
-> 따로 갱신하지 않아도 계속 동작합니다.
+> 🔒 데이터는 **로그인한 팀 계정에만** 열려 있습니다. 웹앱은 첫 화면에서 팀 비밀번호를 받아
+> `signInWithEmailAndPassword` 로 로그인한 뒤에야 DB를 구독하므로, 비밀번호 없이는 어떤
+> 데이터도 화면에 뜨지 않습니다. 비밀번호는 코드·저장소에 넣지 않으며 앱에서만 입력합니다.
+> 팀 비밀번호는 켈리님이 보관하고, 팀원에게는 따로 전달합니다.
 
 ## 구조
 
 ```
-index.html                 화면 뼈대 (헤더·5개 탭·입장 모달)
+index.html                 화면 뼈대 (잠금 화면·헤더·5개 탭·입장 모달)
 style.css                  크림·우드·세이지그린 톤 반응형 스타일
-app.js                     Firebase modular SDK v11.6.0 연결 + 모든 실시간 로직
+app.js                     Firebase modular SDK v11.6.0 연결 + 인증 잠금 + 모든 실시간 로직
 assets/reseed-office-map.png   오피스 맵 일러스트
 ```
 
@@ -80,7 +81,7 @@ assets/reseed-office-map.png   오피스 맵 일러스트
 ## 로컬에서 보기
 
 `index.html` 을 그대로 열면 `file://` 에서는 ES 모듈 CDN 로딩이 제한될 수 있으니
-간단한 정적 서버로 열어 주세요.
+간단한 정적 서버로 열어 주세요. (`localhost` 는 Firebase Auth 승인 도메인에 기본 포함입니다.)
 
 ```bash
 python3 -m http.server 8000
