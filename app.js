@@ -264,7 +264,6 @@ function registerPresence(key) {
   if (!m) return;
   try {
     onDisconnect(ref(db, `members/${key}/online`)).set(false).catch(noop);
-    onDisconnect(ref(db, `members/${key}/lastSeen`)).set(serverTimestamp()).catch(noop);
     update(ref(db, `members/${key}`), {
       name: m.name, emoji: m.emoji, role: m.role,
       online: true, lastSeen: serverTimestamp()
@@ -272,6 +271,21 @@ function registerPresence(key) {
   } catch (err) {
     console.warn("접속 상태 등록 실패:", err && err.message);
   }
+}
+
+/* 60초마다 생존 신호 — 연결이 끊겨 onDisconnect가 유실돼도 오래된 표시가 스스로 꺼진다 */
+function startHeartbeat() {
+  setInterval(() => {
+    renderOnline();
+    if (!state.me) return;
+    update(ref(db, `members/${state.me}/lastSeen`), serverTimestamp()).catch(noop);
+  }, 60000);
+}
+
+function isOnline(v) {
+  if (!v || v.online !== true) return false;
+  const seen = typeof v.lastSeen === "number" ? v.lastSeen : 0;
+  return Date.now() - seen < 150000;
 }
 
 function watchConnection() {
@@ -350,7 +364,7 @@ function renderProfileChips() {
 }
 
 function renderOnline() {
-  const online = Object.entries(state.members).filter(([, v]) => v && v.online === true);
+  const online = Object.entries(state.members).filter(([, v]) => isOnline(v));
   const badge = $("onlineBadge");
   if (badge) {
     badge.textContent = `👥 ${online.length}명 활동`;
@@ -564,7 +578,7 @@ function renderMembers() {
             <div class="mc-name">${esc(m.name)}${isMe ? " · 나" : ""}</div>
             <div class="mc-role">${esc(m.role)}</div>
           </div>
-          <div class="mc-live ${live.online === true ? "on" : "off"}">${live.online === true ? "🟢 접속" : "⚪ 오프라인"}</div>
+          <div class="mc-live ${isOnline(live) ? "on" : "off"}">${isOnline(live) ? "🟢 접속" : "⚪ 오프라인"}</div>
         </div>
         <div class="mc-row">
           <label>현재 방</label>
@@ -888,6 +902,7 @@ function boot() {
   if (fp) fp.textContent = firebaseConfig.projectId;
 
   watchConnection();
+  startHeartbeat();
   bindRealtime();
   renderAll();
   switchTab("map");
