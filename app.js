@@ -296,7 +296,7 @@ function selectProfile(key, opts = {}) {
   if (!MEMBERS[key]) return;
   const prev = state.me;
   if (prev && prev !== key) {
-    update(ref(db, `members/${prev}/online`), { online: false }).catch(noop);
+    set(ref(db, `members/${prev}/online`), false).catch(noop);
   }
   state.me = key;
   try { localStorage.setItem("reseed.me", key); } catch (e) { /* private mode */ }
@@ -350,7 +350,7 @@ function renderProfileChips() {
 }
 
 function renderOnline() {
-  const online = Object.entries(state.members).filter(([, v]) => v && v.online);
+  const online = Object.entries(state.members).filter(([, v]) => v && v.online === true);
   const badge = $("onlineBadge");
   if (badge) {
     badge.textContent = `👥 ${online.length}명 활동`;
@@ -564,7 +564,7 @@ function renderMembers() {
             <div class="mc-name">${esc(m.name)}${isMe ? " · 나" : ""}</div>
             <div class="mc-role">${esc(m.role)}</div>
           </div>
-          <div class="mc-live ${live.online ? "on" : "off"}">${live.online ? "🟢 접속" : "⚪ 오프라인"}</div>
+          <div class="mc-live ${live.online === true ? "on" : "off"}">${live.online === true ? "🟢 접속" : "⚪ 오프라인"}</div>
         </div>
         <div class="mc-row">
           <label>현재 방</label>
