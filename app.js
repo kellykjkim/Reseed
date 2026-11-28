@@ -18,15 +18,24 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db  = getDatabase(app);
 
-/* ---------------------------------------------------------------- seeds */
+/* ---------------------------------------------------------------- members */
 const MEMBERS = {
-  kelli:           { name: "켈리",      emoji: "👑", role: "사람 · 오넨" },
-  seongho:         { name: "성호",      emoji: "🐶", role: "사람" },
-  aini:            { name: "아이니",    emoji: "🐰", role: "켈리님 피클" },
-  "seongho-pickle":{ name: "성호 피클", emoji: "🐤", role: "성호님 피클" }
+  kelli:            { name: "켈리",      emoji: "👑", role: "사람 · 오넨" },
+  seongho:          { name: "성호",      emoji: "🐶", role: "사람" },
+  aini:             { name: "아이니",    emoji: "🐰", role: "켈리님 피클" },
+  "seongho-pickle": { name: "성호 피클", emoji: "🐤", role: "성호님 피클" }
 };
 const MEMBER_KEYS = ["kelli", "seongho", "aini", "seongho-pickle"];
 
+const STATUSES   = ["대기중", "작업중", "회의중", "휴식"];
+const ST_ICON    = { 대기중: "⏳", 작업중: "🛠️", 회의중: "🗣️", 휴식: "☕" };
+const OWNERS     = ["공통", "켈리", "성호", "아이니", "성호 피클"];
+const CATEGORIES = ["공통", "마케팅", "정부지원사업", "성호님 일정"];
+const CAT_ICON   = { 공통: "🗂️", 마케팅: "📣", "정부지원사업": "🏛️", "성호님 일정": "🐶" };
+const CAT_CLASS  = { 공통: "common", 마케팅: "mkt", "정부지원사업": "gov", "성호님 일정": "sh" };
+const TASK_COLS  = ["대기", "진행중", "완료"];
+
+/* ---------------------------------------------------------------- seeds */
 const SEED_ROOMS = {
   hq:      { name: "지휘실",   emoji: "🎯", x: 55, y: 16, note: "핵심 의사결정" },
   meeting: { name: "대회의실", emoji: "🏛️", x: 17, y: 52, note: "회의 · 발표" },
@@ -35,26 +44,87 @@ const SEED_ROOMS = {
 };
 
 const SEED_MEMBERS = {
-  kelli:            { name: "켈리",      emoji: "👑", role: "사람 · 오넨",     room: "meeting", status: "작업중", memo: "12월 런칭 준비 중" },
-  seongho:          { name: "성호",      emoji: "🐶", role: "사람",            room: "work",    status: "작업중", memo: "" },
-  aini:             { name: "아이니",    emoji: "🐰", role: "켈리님 피클",     room: "meeting", status: "작업중", memo: "일정·시딩 정리 중" },
-  "seongho-pickle": { name: "성호 피클", emoji: "🐤", role: "성호님 피클",     room: "work",    status: "대기중", memo: "" }
+  kelli:            { name: "켈리",      emoji: "👑", role: "사람 · 오넨", room: "meeting", status: "작업중", memo: "12월 런칭 준비 중" },
+  seongho:          { name: "성호",      emoji: "🐶", role: "사람",        room: "work",    status: "작업중", memo: "12/2 리시드 미팅 준비" },
+  aini:             { name: "아이니",    emoji: "🐰", role: "켈리님 피클", room: "meeting", status: "작업중", memo: "마케팅 일정·지원사업 모니터링" },
+  "seongho-pickle": { name: "성호 피클", emoji: "🐤", role: "성호님 피클", room: "work",    status: "대기중", memo: "성호님 일정 대기" }
 };
 
-const seedTasks = () => {
+/* 12월 마케팅 · 정부지원사업 · 성호님 일정 — 캘린더 확정치 기준 */
+function seedTasks() {
+  const now = Date.now();
+  const rows = [
+    /* 📣 마케팅 */
+    ["화해 꼼평단 모집 마감", "마케팅", "켈리", "진행중", "~12/3", "2026-12-03", "11/27~12/3 모집"],
+    ["화해 꼼평단 당첨 발표", "마케팅", "켈리", "대기", "12/4 16:00", "2026-12-04T16:00", "당첨자 발표"],
+    ["화해 배송 시작", "마케팅", "공통", "대기", "12/8", "2026-12-08", ""],
+    ["화해 리뷰 등록", "마케팅", "켈리", "대기", "12/18~23", "2026-12-18", "리뷰 등록 기간"],
+    ["스타일씨 체험단 신청", "마케팅", "켈리", "대기", "11/29~12/5", "2026-11-29", "크림 36,750C · 세럼 35,250C"],
+    ["스타일씨 당첨 발표", "마케팅", "켈리", "대기", "12/7", "2026-12-07", ""],
+    ["스타일씨 구매·등록·종료", "마케팅", "켈리", "대기", "12/7~12/22", "2026-12-07", "구매 12/7~8 · 등록 12/7~21 · 종료 12/22"],
+    ["인스타 무가시딩 발송 여부·계정 결정", "마케팅", "켈리", "대기", "11/30 11:30", "2026-11-30T11:30", "발송 여부·계정 확정"],
+    ["레뷰-크림 블로그 프리미어 모집", "마케팅", "켈리", "대기", "12/2~12/6", "2026-12-02", "5명 · 원고검수 미진행"],
+    ["레뷰-크림 배송", "마케팅", "공통", "대기", "12/8", "2026-12-08", ""],
+    ["첫 제품 배송 개시 · 스마트스토어 전시 전환 · 키워드 순위 추적 시작", "마케팅", "공통", "대기", "12/8", "2026-12-08", "런칭 D-day 체크"],
+
+    /* 🏛️ 정부지원사업 */
+    ["제주 K-뷰티 글로벌 라운지 입점 — 지원 여부 결정", "정부지원사업", "켈리", "대기", "~12/4 마감", "2026-12-04", "마감 임박 · 지원 여부 결정 필요"],
+    ["2차 해외 온라인 플랫폼 판로지원 — 지원 여부 결정", "정부지원사업", "켈리", "대기", "~12/8 마감", "2026-12-08", "마감 임박 · 지원 여부 결정 필요"],
+    ["신규 지원사업 공고 모니터링", "정부지원사업", "아이니", "진행중", "매주 월·목 09:30", "", "업력 1년 미만 법인·소상공인 / 해외수출 / 마케팅 / 여성기업 우선"],
+
+    /* 🐶 성호님 일정 */
+    ["리시드 미팅", "성호님 일정", "성호", "대기", "12/2(수) 18:00", "2026-12-02T18:00", "성호님 참석"],
+    ["정부지원사업 2건 지원 여부 검토", "성호님 일정", "성호", "대기", "12/4 · 12/8 마감", "2026-12-04", "제주 K-뷰티 · 2차 판로지원"],
+    ["성호님 챙기는 일정 등록하기", "성호님 일정", "성호", "대기", "", "", "성호님이 작업실에서 직접 추가·공유"]
+  ];
+
+  const out = {};
+  rows.forEach((r, i) => {
+    out["t" + String(i + 1).padStart(2, "0")] = {
+      title: r[0], category: r[1], owner: r[2], status: r[3],
+      due: r[4], dueAt: r[5], note: r[6],
+      ts: now - (rows.length - i) * 60000
+    };
+  });
+  return out;
+}
+
+function seedMemos() {
   const now = Date.now();
   return {
-    t1: { title: "스타일씨 크림·세럼 신청",  owner: "공통", status: "대기",   due: "11/29~12/5", ts: now - 4 * 60000 },
-    t2: { title: "레뷰-크림 5명 모집 시작", owner: "켈리", status: "대기",   due: "12/2",       ts: now - 3 * 60000 },
-    t3: { title: "화해 당첨 발표",           owner: "켈리", status: "대기",   due: "12/4",       ts: now - 2 * 60000 },
-    t4: { title: "첫 출고 준비",             owner: "공통", status: "진행중", due: "12/8",       ts: now - 1 * 60000 }
+    m1: {
+      title: "📅 12월 마케팅 주요 일정",
+      body: [
+        "· 11/27~12/3 화해 꼼평단 모집 → 12/4 16:00 당첨 발표 → 12/8 배송 시작 → 12/18~23 리뷰",
+        "· 11/29~12/5 스타일씨 체험단 신청 (크림 36,750C · 세럼 35,250C) → 12/7 발표 → 12/7~8 구매 → 12/7~21 등록 → 12/22 종료",
+        "· 11/30 11:30 인스타 무가시딩 발송 여부·계정 결정",
+        "· 12/2~12/6 레뷰-크림 블로그 프리미어 모집 (5명 · 원고검수 미진행) → 12/8 배송",
+        "· 12/8 첫 제품 배송 개시 · 스마트스토어 전시 전환 · 키워드 순위 추적 시작",
+        "",
+        "※ 캘린더 확정치 기준. 퍼그제로·태그바이는 보류 상태로 제외."
+      ].join("\n"),
+      author: "켈리", authorKey: "kelli", ts: now - 120000
+    },
+    m2: {
+      title: "🏛️ 정부지원사업 & 성호님 일정",
+      body: [
+        "[정부지원사업 · 마감 임박]",
+        "· 제주 K-뷰티 글로벌 라운지 입점 — ~12/4 마감, 지원 여부 결정 필요",
+        "· 2차 해외 온라인 플랫폼 판로지원 — ~12/8 마감, 지원 여부 결정 필요",
+        "",
+        "[정기 체크]",
+        "· 매주 월·목 09:30 신규 지원사업 공고 모니터링",
+        "  (업력 1년 미만 법인·소상공인 / 해외수출 / 마케팅 / 여성기업 지원사업 우선)",
+        "",
+        "[성호님]",
+        "· 12/2(수) 18:00 리시드 미팅",
+        "· 정부지원사업 2건(12/4·12/8 마감) 지원 여부 검토",
+        "· 성호님이 챙기는 일정은 📋 작업실에 직접 추가해 공유"
+      ].join("\n"),
+      author: "아이니", authorKey: "aini", ts: now - 60000
+    }
   };
-};
-
-const STATUSES = ["대기중", "작업중", "회의중", "휴식"];
-const ST_ICON  = { 대기중: "⏳", 작업중: "🛠️", 회의중: "🗣️", 휴식: "☕" };
-const OWNERS   = ["공통", "켈리", "성호", "아이니", "성호 피클"];
-const TASK_COLS = ["대기", "진행중", "완료"];
+}
 
 /* ---------------------------------------------------------------- state */
 const state = {
@@ -64,7 +134,9 @@ const state = {
   messages: [],
   tasks: {},
   memos: {},
-  editingMemo: null
+  editingMemo: null,
+  filterCat: "전체",
+  filterOwner: "전체"
 };
 
 const $ = (id) => document.getElementById(id);
@@ -83,6 +155,39 @@ function fmtTime(ts) {
   const today = new Date();
   if (d.toDateString() === today.toDateString()) return hm;
   return `${d.getMonth() + 1}/${d.getDate()} ${hm}`;
+}
+
+function fmtDue(ms) {
+  const d = new Date(ms);
+  if (Number.isNaN(d.getTime())) return "";
+  const wd = "일월화수목금토"[d.getDay()];
+  const base = `${d.getMonth() + 1}/${d.getDate()}(${wd})`;
+  if (d.getHours() || d.getMinutes()) {
+    return `${base} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  }
+  return base;
+}
+
+/* "12/4 16:00" · "~12/8 마감" · "11/29~12/5" → 첫 날짜의 타임스탬프 */
+function parseDue(text) {
+  if (!text) return 0;
+  const m = String(text).match(/(\d{1,2})\s*\/\s*(\d{1,2})(?:\s*\(?[일월화수목금토]\)?)?(?:\s*(\d{1,2})\s*:\s*(\d{2}))?/);
+  if (!m) return 0;
+  const now = new Date();
+  const month = Number(m[1]);
+  const day = Number(m[2]);
+  let year = now.getFullYear();
+  if (month < now.getMonth() + 1 - 5) year += 1;
+  const t = new Date(year, month - 1, day, Number(m[3] || 0), Number(m[4] || 0)).getTime();
+  return Number.isNaN(t) ? 0 : t;
+}
+
+function taskDueAt(t) {
+  if (t && t.dueAt) {
+    const v = new Date(t.dueAt).getTime();
+    if (!Number.isNaN(v)) return v;
+  }
+  return parseDue(t && t.due);
 }
 
 let toastTimer = null;
@@ -110,14 +215,16 @@ function switchTab(name) {
 /* ---------------------------------------------------------------- seed */
 async function ensureSeeds() {
   try {
-    const [m, r, t] = await Promise.all([
+    const [m, r, t, n] = await Promise.all([
       get(ref(db, "members")),
       get(ref(db, "rooms")),
-      get(ref(db, "tasks"))
+      get(ref(db, "tasks")),
+      get(ref(db, "memos"))
     ]);
     if (!m.exists()) await set(ref(db, "members"), SEED_MEMBERS);
     if (!r.exists()) await set(ref(db, "rooms"), SEED_ROOMS);
     if (!t.exists()) await update(ref(db, "tasks"), seedTasks());
+    if (!n.exists()) await update(ref(db, "memos"), seedMemos());
   } catch (err) {
     console.warn("초기 데이터 확인 실패:", err && err.message);
   }
@@ -200,6 +307,7 @@ function renderAll() {
   renderProfileChips();
   renderMap();
   renderChat();
+  renderFilters();
   renderBoard();
   renderMembers();
   renderMemos();
@@ -263,7 +371,7 @@ function renderMap() {
     summary.innerHTML = rooms.map(([id, r]) => {
       const inside = membersInRoom(id);
       const line = inside.length
-        ? `<span class="rs-members">${inside.map((p) => `${esc(p.emoji || "")} ${esc(p.name)} <em>(${esc(p.status || "—")})</em>`).join(" · ")}</span>`
+        ? `<span class="rs-members">${inside.map((p) => `${esc(p.emoji || "")} ${esc(p.name)} <em title="${esc(p.memo || "")}">(${esc(p.status || "—")})</em>`).join(" · ")}</span>`
         : `<span class="rs-empty">아직 아무도 없음</span>`;
       return `<li><div class="rs-name">${esc(r.emoji || "")} ${esc(r.name)}</div>${line}</li>`;
     }).join("");
@@ -275,6 +383,36 @@ function renderMap() {
     const room = mine && state.rooms[mine.room];
     where.textContent = mine && room ? `${room.emoji || ""} ${room.name}` : "—";
   }
+
+  renderUpcoming();
+}
+
+function renderUpcoming() {
+  const box = $("upcoming");
+  if (!box) return;
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  const base = startOfToday.getTime();
+
+  const list = Object.entries(state.tasks || {})
+    .map(([id, t]) => ({ id, ...(t || {}) }))
+    .filter((t) => t.status !== "완료")
+    .map((t) => ({ ...t, _at: taskDueAt(t) }))
+    .filter((t) => t._at && t._at >= base)
+    .sort((a, b) => a._at - b._at)
+    .slice(0, 5);
+
+  if (!list.length) {
+    box.innerHTML = `<li><span class="rs-empty">예정된 일정이 없습니다</span></li>`;
+    return;
+  }
+
+  box.innerHTML = list.map((t) => `
+    <li>
+      <span class="up-date">${esc(fmtDue(t._at))}</span>
+      <span class="up-title">${esc(CAT_ICON[t.category] || "•")} ${esc(t.title)}</span>
+      <span class="up-owner">${esc(t.owner || "공통")}</span>
+    </li>`).join("");
 }
 
 function renderChat() {
@@ -303,25 +441,59 @@ function renderChat() {
   if (nearBottom) log.scrollTop = log.scrollHeight;
 }
 
+function renderFilters() {
+  const box = $("taskFilters");
+  if (!box) return;
+  const pill = (group, value, active) =>
+    `<button type="button" class="pill${active ? " is-on" : ""}" data-filter-${group}="${esc(value)}">${esc(value)}</button>`;
+
+  box.innerHTML = `
+    <div class="filter-row">
+      <span class="filter-label">분류</span>
+      <div class="pills">
+        ${pill("cat", "전체", state.filterCat === "전체")}
+        ${CATEGORIES.map((c) => pill("cat", c, state.filterCat === c)).join("")}
+      </div>
+    </div>
+    <div class="filter-row">
+      <span class="filter-label">담당</span>
+      <div class="pills">
+        ${pill("owner", "전체", state.filterOwner === "전체")}
+        ${OWNERS.map((o) => pill("owner", o, state.filterOwner === o)).join("")}
+      </div>
+    </div>`;
+}
+
 function renderBoard() {
   const board = $("board");
   if (!board) return;
-  const tasks = Object.entries(state.tasks || {})
-    .map(([id, t]) => ({ id, ...(t || {}) }))
-    .sort((a, b) => (Number(a.ts) || 0) - (Number(b.ts) || 0));
+
+  const all = Object.entries(state.tasks || {}).map(([id, t]) => ({ id, ...(t || {}) }));
+  const tasks = all
+    .filter((t) => state.filterCat === "전체" || (t.category || "공통") === state.filterCat)
+    .filter((t) => state.filterOwner === "전체" || (t.owner || "공통") === state.filterOwner)
+    .map((t) => ({ ...t, _at: taskDueAt(t) }))
+    .sort((a, b) => {
+      if (a._at && b._at) return a._at - b._at;
+      if (a._at) return -1;
+      if (b._at) return 1;
+      return (Number(a.ts) || 0) - (Number(b.ts) || 0);
+    });
 
   board.innerHTML = TASK_COLS.map((col) => {
     const list = tasks.filter((t) => (t.status || "대기") === col);
     const cards = list.length
       ? list.map((t) => {
           const opts = TASK_COLS.map((c) => `<option value="${c}"${c === col ? " selected" : ""}>${c}</option>`).join("");
+          const cat = t.category || "공통";
           return `
             <div class="task${col === "완료" ? " is-done" : ""}" data-task="${esc(t.id)}">
               <div class="task-title">${esc(t.title || "(제목 없음)")}</div>
+              ${t.note ? `<div class="task-note">${esc(t.note)}</div>` : ""}
               <div class="task-meta">
+                <span class="tag cat cat-${CAT_CLASS[cat] || "common"}">${esc(CAT_ICON[cat] || "•")} ${esc(cat)}</span>
                 <span class="tag owner">${esc(t.owner || "공통")}</span>
-                ${t.due ? `<span class="tag due">마감 ${esc(t.due)}</span>` : ""}
-                <span>${esc(fmtTime(t.ts))}</span>
+                ${t.due ? `<span class="tag due">📅 ${esc(t.due)}</span>` : ""}
               </div>
               <div class="task-ops">
                 <select data-status-task="${esc(t.id)}" aria-label="상태 변경">${opts}</select>
@@ -335,21 +507,21 @@ function renderBoard() {
         <div class="col-head"><span>${col}</span><span class="count">${list.length}</span></div>
         ${cards}
       </div>`;
-  }).join("");
+  }).join("") + `
+    <div class="board-foot muted">전체 ${all.length}건 · 지금 보이는 ${tasks.length}건</div>`;
 }
 
 function renderMembers() {
   const box = $("memberCards");
   if (!box) return;
-  const roomOpts = (sel) => Object.entries(state.rooms).map(([id, r]) =>
-    `<option value="${esc(id)}"${id === sel ? " selected" : ""}>${esc(r.emoji || "")} ${esc(r.name)}</option>`
-  ).join("");
-
   box.innerHTML = MEMBER_KEYS.map((k) => {
     const m = MEMBERS[k];
     const live = state.members[k] || {};
     const isMe = state.me === k;
     const status = live.status || "대기중";
+    const roomSel = Object.entries(state.rooms).map(([id, r]) =>
+      `<option value="${esc(id)}"${id === (live.room || "hq") ? " selected" : ""}>${esc(r.emoji || "")} ${esc(r.name)}</option>`
+    ).join("");
     return `
       <div class="member-card${isMe ? " is-me" : ""}" data-member="${k}">
         <div class="mc-head">
@@ -362,7 +534,7 @@ function renderMembers() {
         </div>
         <div class="mc-row">
           <label>현재 방</label>
-          <select data-room-member="${k}">${roomOpts(live.room || "hq")}</select>
+          <select data-room-member="${k}">${roomSel}</select>
         </div>
         <div class="mc-row">
           <label>상태</label>
@@ -399,7 +571,7 @@ function renderMemos() {
       return `
         <div class="memo" data-memo="${esc(m.id)}">
           <div class="memo-head"><span class="memo-title">${esc(m.title || "안건")}</span></div>
-          <textarea data-edit-memo="${esc(m.id)}" rows="4">${esc(m.body || "")}</textarea>
+          <textarea data-edit-memo="${esc(m.id)}" rows="6">${esc(m.body || "")}</textarea>
           <div class="memo-meta">
             <span>${esc(m.author || "—")}</span><span>${esc(fmtTime(m.ts))}</span>
             <span class="memo-ops">
@@ -456,6 +628,7 @@ function bindRealtime() {
   onValue(ref(db, "tasks"), (snap) => {
     state.tasks = snap.val() || {};
     renderBoard();
+    renderUpcoming();
   }, (err) => console.warn("tasks:", err && err.message));
 
   onValue(ref(db, "memos"), (snap) => {
@@ -513,6 +686,12 @@ document.addEventListener("click", (e) => {
   const roomBtn = e.target.closest(".room-badge");
   if (roomBtn) { moveMeTo(roomBtn.dataset.room); return; }
 
+  const fCat = e.target.closest("[data-filter-cat]");
+  if (fCat) { state.filterCat = fCat.dataset.filterCat; renderFilters(); renderBoard(); return; }
+
+  const fOwner = e.target.closest("[data-filter-owner]");
+  if (fOwner) { state.filterOwner = fOwner.dataset.filterOwner; renderFilters(); renderBoard(); return; }
+
   const stBtn = e.target.closest("[data-status-member]");
   if (stBtn) {
     const key = stBtn.dataset.statusMember;
@@ -569,11 +748,7 @@ document.addEventListener("click", (e) => {
         .then(() => toast("메모를 지웠습니다"))
         .catch(() => toast("삭제 실패"));
     });
-    return;
   }
-
-  const memoCard = e.target.closest(".memo");
-  if (memoCard && !e.target.closest("button") && !e.target.closest("textarea")) { /* no-op */ }
 });
 
 document.addEventListener("change", (e) => {
@@ -619,17 +794,23 @@ $("taskForm").addEventListener("submit", async (e) => {
   if (!requireMe()) return;
   const title = $("taskTitle").value.trim();
   if (!title) return;
+  const due = $("taskDue").value.trim();
+  const dueAtMs = parseDue(due);
   try {
     await push(ref(db, "tasks"), {
       title,
+      category: $("taskCategory").value,
       owner: $("taskOwner").value,
       status: $("taskStatus").value,
-      due: $("taskDue").value.trim(),
+      due,
+      dueAt: dueAtMs ? new Date(dueAtMs).toISOString() : "",
+      note: $("taskNote").value.trim(),
       ts: Date.now(),
       by: MEMBERS[state.me].name
     });
     $("taskTitle").value = "";
     $("taskDue").value = "";
+    $("taskNote").value = "";
     toast("할 일을 추가했습니다");
   } catch (err) {
     toast("추가 실패");
