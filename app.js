@@ -41,11 +41,14 @@ const SEED_MEMBERS = {
   "seongho-pickle": { name: "성호 피클", emoji: "🐤", role: "성호님 피클",     room: "work",    status: "대기중", memo: "" }
 };
 
-const SEED_TASKS = {
-  t1: { title: "스타일씨 크림·세럼 신청", owner: "공통", status: "대기",   due: "11/29~12/5", ts: 1764300000000 },
-  t2: { title: "레뷰-크림 5명 모집 시작", owner: "켈리", status: "대기",   due: "12/2",       ts: 1764300060000 },
-  t3: { title: "화해 당첨 발표",          owner: "켈리", status: "대기",   due: "12/4",       ts: 1764300120000 },
-  t4: { title: "첫 출고 준비",            owner: "공통", status: "진행중", due: "12/8",       ts: 1764300180000 }
+const seedTasks = () => {
+  const now = Date.now();
+  return {
+    t1: { title: "스타일씨 크림·세럼 신청",  owner: "공통", status: "대기",   due: "11/29~12/5", ts: now - 4 * 60000 },
+    t2: { title: "레뷰-크림 5명 모집 시작", owner: "켈리", status: "대기",   due: "12/2",       ts: now - 3 * 60000 },
+    t3: { title: "화해 당첨 발표",           owner: "켈리", status: "대기",   due: "12/4",       ts: now - 2 * 60000 },
+    t4: { title: "첫 출고 준비",             owner: "공통", status: "진행중", due: "12/8",       ts: now - 1 * 60000 }
+  };
 };
 
 const STATUSES = ["대기중", "작업중", "회의중", "휴식"];
@@ -114,7 +117,7 @@ async function ensureSeeds() {
     ]);
     if (!m.exists()) await set(ref(db, "members"), SEED_MEMBERS);
     if (!r.exists()) await set(ref(db, "rooms"), SEED_ROOMS);
-    if (!t.exists()) await update(ref(db, "tasks"), SEED_TASKS);
+    if (!t.exists()) await update(ref(db, "tasks"), seedTasks());
   } catch (err) {
     console.warn("초기 데이터 확인 실패:", err && err.message);
   }
