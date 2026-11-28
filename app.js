@@ -221,8 +221,20 @@ async function ensureSeeds() {
       get(ref(db, "tasks")),
       get(ref(db, "memos"))
     ]);
+
+    /* 멤버·방은 한 명씩 보강 — 접속 흔적(online 등) 때문에 노드가 일부만 있어도 채운다 */
+    const mVal = m.val() || {};
+    const missingMembers = {};
+    Object.keys(SEED_MEMBERS).forEach((k) => { if (!mVal[k]) missingMembers[k] = SEED_MEMBERS[k]; });
     if (!m.exists()) await set(ref(db, "members"), SEED_MEMBERS);
+    else if (Object.keys(missingMembers).length) await update(ref(db, "members"), missingMembers);
+
+    const rVal = r.val() || {};
+    const missingRooms = {};
+    Object.keys(SEED_ROOMS).forEach((k) => { if (!rVal[k]) missingRooms[k] = SEED_ROOMS[k]; });
     if (!r.exists()) await set(ref(db, "rooms"), SEED_ROOMS);
+    else if (Object.keys(missingRooms).length) await update(ref(db, "rooms"), missingRooms);
+
     if (!t.exists()) await update(ref(db, "tasks"), seedTasks());
     if (!n.exists()) await update(ref(db, "memos"), seedMemos());
   } catch (err) {
